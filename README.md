@@ -1,0 +1,83 @@
+# Git folder counts
+
+Show Git commit counts between the folder icon and repository name in GNOME
+folder lists. In Files grid view, the counts sit just above the name. A row
+can display both counts side by side.
+
+| Color | What it counts |
+| --- | --- |
+| Red | Distinct commits reachable from local branches or the current detached `HEAD` that are absent from all local remote-tracking refs. |
+| Light purple | Distinct commits reachable from those same sources that are absent from the primary branch. The baseline is local `master`, then `origin/master`, local `main`, `origin/main`, or the locally known `origin/HEAD`. |
+
+Zero counts are hidden. With no remote-tracking refs, local commits count as
+unpushed. With no known primary branch, only the red count is available. The
+badges use refs already on disk. Their accuracy after a change on another
+machine depends on your last fetch. An open view refreshes after local ref
+changes, such as a commit, fetch, or push. Repository roots, linked worktrees,
+and bare repositories are supported.
+
+## Install
+
+Tested with Ubuntu 24.04, GNOME 46 on X11, GTK 3.24 and GTK 4.14. The owner
+installer builds and installs two native GTK integrations in your home
+directory. GNOME Files 46 list and grid views are supported.
+
+```bash
+sudo apt-get install build-essential pkg-config git python3 python3-gi gir1.2-gtk-3.0 libgtk-3-dev libgtk-4-dev
+bash install.sh
+```
+
+Use the terminal menu or the programmatic interface. The same component is
+available through either entry point.
+
+```bash
+bash install.sh --help
+bash install.sh --list-components
+bash install.sh --select git-folder-counts
+bash install.sh --default
+bash install.sh --all
+bash install.sh --detect
+bash install.sh --export-selection
+bash install.sh --reconfigure git-folder-counts
+bash install.sh --uninstall git-folder-counts
+```
+
+The project uses the generated, MIT-licensed
+[installer support package](.installer-support/manifest.json). A fresh checkout
+can discover and install the component using the bundled support. Set
+`ISC_FUNCTIONS_DIR` to test an explicit framework checkout. Package setup above
+requires administrator privileges. Standard owner installation and removal run
+as your user.
+
+## Use in Apps
+
+The installer registers the GTK 3 module through GNOME XSettings and configures
+Files and the installed GTK and GNOME portals for their next activation. The
+auxiliary launcher explicitly enables support for applications with direct GTK
+choosers. Launch a fresh application process where startup configuration is
+needed.
+
+```bash
+~/.local/bin/with-git-folder-counts your-gtk-app
+```
+
+Direct GTK 4 choosers use the launcher. An application that draws its own
+chooser, uses a different toolkit, or restricts module loading needs a host
+GTK portal for these badges. The rendering hooks follow the GTK and Nautilus
+widget layouts described above. New layouts require compatibility checks.
+
+The read-only counter also works independently and prints red then purple.
+
+```bash
+./git-folder-counts ~/projects/my-repo
+# Example: 2 1
+```
+
+## Verify
+
+Install `xvfb` and `xauth` for the isolated display tests. Run `make check`
+to verify Git states, the actual GTK 3 and GTK 4 chooser widgets, an in-place
+ref refresh, XSettings preservation, and clean owner install and removal.
+With Nautilus installed, the suite also checks both Files views.
+
+[MIT license](LICENSE.md) · [Disclaimer](DISCLAIMER.md)
