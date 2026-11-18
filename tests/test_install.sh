@@ -30,7 +30,9 @@ unlink "$user_config"
 [[ -x "$GFC_BIN_DIR/with-git-folder-counts" ]]
 "$GFC_BIN_DIR/with-git-folder-counts" /usr/bin/true
 [[ $("$GFC_PREFIX/git-folder-counts" "$fixture") == '0 0' ]]
+ln "$GFC_PREFIX/git-folder-counts-gtk3.so" "$fixture/previous-module.so"
 "${installer[@]}" --default
+[[ ! "$GFC_PREFIX/git-folder-counts-gtk3.so" -ef "$fixture/previous-module.so" ]]
 "${installer[@]}" --all
 "${installer[@]}" --reconfigure git-folder-counts
 "${installer[@]}" --uninstall git-folder-counts
