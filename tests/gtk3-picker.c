@@ -21,7 +21,7 @@ static void find_file_list(GtkWidget *widget, gpointer unused)
 int main(int argc, char **argv)
 {
     g_printerr("argc=%d argv=%p\n", argc, (void *)argv);
-    g_assert_cmpint(argc, ==, 2);
+    g_assert_true(argc == 2);
     gtk_init(&argc, &argv);
     const char *late_module = g_getenv("GIT_FOLDER_COUNTS_TEST_LATE");
     GtkFileChooserAction action = late_module ? GTK_FILE_CHOOSER_ACTION_OPEN : GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER;

@@ -78,7 +78,7 @@ static void run_count(gpointer data, gpointer unused)
             if (purple)
                 g_string_append_printf(tags, "<span foreground='#e1baff' background='#30233d' weight='bold'>%" G_GUINT64_FORMAT "</span>", purple);
             if (tags->len > 0)
-                job->markup = g_string_free(g_steal_pointer(&tags), FALSE);
+                job->markup = g_strdup(tags->str);
         }
     }
     g_idle_add(finish_count, job);
