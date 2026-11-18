@@ -61,6 +61,11 @@ needed.
 ~/.local/bin/with-git-folder-counts your-gtk-app
 ```
 
+On systems with a GitKraken desktop entry, the installer enables badges for
+new GitKraken processes launched from the normal application icon. Existing
+user-created launchers are preserved. Quit GitKraken normally and reopen it
+from the icon to apply the change to its repository chooser.
+
 Direct GTK 4 choosers use the launcher. An application that draws its own
 chooser, uses a different toolkit, or restricts module loading needs a host
 GTK portal for these badges. The rendering hooks follow the GTK and Nautilus
