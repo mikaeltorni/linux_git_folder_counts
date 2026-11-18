@@ -13,6 +13,13 @@ export GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 xvfb-run -a "$build/test-gtk3-picker" "$fixture"
 xvfb-run -a env -u GTK_MODULES GIT_FOLDER_COUNTS_TEST_LATE="$build/git-folder-counts-gtk3.so" \
     "$build/test-gtk3-picker" "$fixture"
+# Exercise the older GTK and GLib bundled by the GitKraken Classic Snap when present.
+snap_gtk=/snap/gitkraken/current/usr/lib/x86_64-linux-gnu
+snap_core=/snap/core22/current/usr/lib/x86_64-linux-gnu
+if [[ -f "$snap_gtk/libgtk-3.so.0" && -x "$snap_core/ld-linux-x86-64.so.2" ]]; then
+    xvfb-run -a env GIO_USE_VFS=local "$snap_core/ld-linux-x86-64.so.2" --library-path "$snap_gtk:$snap_core" \
+        "$build/test-gtk3-picker" "$fixture"
+fi
 xvfb-run -a env -u GTK_MODULES GTK_A11Y=none LD_PRELOAD="$build/git-folder-counts-preload.so" "$build/test-gtk4-picker" "$fixture"
 git -C "$fixture/repository" update-ref -d refs/remotes/origin/topic
 if command -v nautilus >/dev/null && command -v dbus-run-session >/dev/null; then
