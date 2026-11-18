@@ -8,6 +8,7 @@ GFC_PORTAL_DIR="$GFC_CONFIG/systemd/user/xdg-desktop-portal-gnome.service.d"
 GFC_GTK_PORTAL_DIR="$GFC_CONFIG/systemd/user/xdg-desktop-portal-gtk.service.d"
 GFC_NAUTILUS_SERVICE="$GFC_DATA/dbus-1/services/org.gnome.Nautilus.service"
 GFC_MARKER='# Managed by linux_git_folder_counts'
+GFC_GITKRAKEN_ENTRIES=(gitkraken_gitkraken.desktop gitkraken.desktop)
 
 # Ensure a managed path is available without overwriting existing user configuration.
 # Parameters: $1 - proposed destination. Returns: zero when free or owned.
@@ -30,6 +31,31 @@ gfc_install_config() {
     staged=$(mktemp "${path}.XXXXXX") || return
     { printf '%s\n' "$GFC_MARKER"; cat; } > "$staged" || return
     chmod 644 "$staged" && mv -Tf -- "$staged" "$path" || return
+    printf '0\n' >&2
+}
+
+# Enable badges for new GitKraken processes launched from the desktop.
+# Parameters: none. Returns: zero after installing available launchers.
+gfc_install_gitkraken_launchers() {
+    printf 'parameters=none\n' >&2
+    local -a data_dirs
+    IFS=: read -ra data_dirs <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share:/var/lib/snapd/desktop}"
+    local id directory original destination
+    for id in "${GFC_GITKRAKEN_ENTRIES[@]}"; do
+        destination="$GFC_DATA/applications/$id"
+        gfc_require_owned_or_absent "$destination" || continue
+        for directory in "${data_dirs[@]}"; do
+            [[ $directory == /* ]] || continue
+            original="$directory/applications/$id"
+            [[ -r "$original" ]] || continue
+            awk -v launcher="$GFC_PREFIX/with-git-folder-counts" '
+                /^Exec=/ { sub(/^Exec=/, "Exec=\"" launcher "\" ") }
+                /^DBusActivatable=true$/ { $0 = "DBusActivatable=false" }
+                { print }
+            ' "$original" | gfc_install_config "$destination" || return
+            break
+        done
+    done
     printf '0\n' >&2
 }
 
@@ -135,6 +161,7 @@ ExecStart=
 ExecStart=$GFC_PREFIX/with-git-folder-counts /usr/libexec/xdg-desktop-portal-gtk
 EOF_PORTAL
     fi
+    gfc_install_gitkraken_launchers || return
     gfc_sync_session add || return
     printf '0\n' >&2
 }
@@ -167,8 +194,12 @@ gfc_uninstall() {
         printf '%d\n' "$status" >&2
         return "$status"
     fi
-    local path launcher="$GFC_BIN_DIR/with-git-folder-counts"
-    for path in "$GFC_PORTAL_DIR/git-folder-counts.conf" "$GFC_GTK_PORTAL_DIR/git-folder-counts.conf" "$GFC_NAUTILUS_SERVICE"; do
+    local path id launcher="$GFC_BIN_DIR/with-git-folder-counts"
+    local -a managed=("$GFC_PORTAL_DIR/git-folder-counts.conf" "$GFC_GTK_PORTAL_DIR/git-folder-counts.conf" "$GFC_NAUTILUS_SERVICE")
+    for id in "${GFC_GITKRAKEN_ENTRIES[@]}"; do
+        managed+=("$GFC_DATA/applications/$id")
+    done
+    for path in "${managed[@]}"; do
         if [[ -f "$path" && ! -L "$path" ]] && grep -Fxq "$GFC_MARKER" "$path"; then
             unlink "$path" || return
         fi
