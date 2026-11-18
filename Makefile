@@ -37,3 +37,4 @@ check: all $(BUILD_DIR)/test-gtk3-picker $(BUILD_DIR)/test-gtk4-picker $(BUILD_D
 	bash tests/test_counts.sh
 	bash tests/test_picker.sh "$(BUILD_DIR)"
 	bash tests/test_install.sh
+	bash tests/test_xsettings.sh

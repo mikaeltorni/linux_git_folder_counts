@@ -37,11 +37,16 @@ gfc_install_config() {
 # Parameters: $1 - add/remove. Returns: zero after session synchronization or offline setup.
 gfc_sync_session() {
     printf 'action=%s\n' "$1" >&2
-    if [[ ${GFC_UPDATE_SESSION:-1} == 1 && -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
-        python3 "$SCRIPT_DIR/installer/xsettings.py" "$1" "$GFC_PREFIX/git-folder-counts-gtk3.so" || return
-        if systemctl --user show-environment >/dev/null 2>&1; then
-            printf 'systemctl --user daemon-reload\n' >&2
-            systemctl --user daemon-reload || return
+    if [[ ${GFC_UPDATE_SESSION:-1} == 1 ]]; then
+        local settings=(/usr/bin/python3 "$SCRIPT_DIR/installer/xsettings.py" "$1" "$GFC_PREFIX/git-folder-counts-gtk3.so")
+        if [[ -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+            GDK_BACKEND=x11 "${settings[@]}" || return
+            if systemctl --user show-environment >/dev/null 2>&1; then
+                printf 'systemctl --user daemon-reload\n' >&2
+                systemctl --user daemon-reload || return
+            fi
+        elif command -v dbus-run-session >/dev/null; then
+            dbus-run-session -- env -u DISPLAY "${settings[@]}" || return
         fi
     fi
     printf '0\n' >&2
@@ -51,7 +56,7 @@ gfc_sync_session() {
 # Parameters: none. Returns: zero after successful installation.
 gfc_install() {
     printf 'parameters=none\n' >&2
-    local packages=(build-essential pkg-config git python3 libgtk-3-dev libgtk-4-dev)
+    local packages=(build-essential pkg-config git python3 python3-gi gir1.2-gtk-3.0 libgtk-3-dev libgtk-4-dev)
     if (( EUID == 0 )); then
         if [[ -z ${TARGET_USER:-} ]]; then
             printf 'Run the installer from the desktop user account.\n1\n' >&2
@@ -88,15 +93,26 @@ gfc_install() {
     mkdir -p "$GFC_PREFIX" "$GFC_BIN_DIR" || return
     local build
     build=$(mktemp -d "$GFC_PREFIX/.build.XXXXXX") || return
-    if ! make -s -C "$SCRIPT_DIR" BUILD_DIR="$build" HELPER="$GFC_PREFIX/git-folder-counts" CPPFLAGS=-DGIT_FOLDER_COUNTS_QUIET ||
-       ! install -m 755 "$SCRIPT_DIR/git-folder-counts" "$SCRIPT_DIR/installer/with-git-folder-counts" "$GFC_PREFIX/" ||
-       ! install -m 644 "$build/"*.so "$GFC_PREFIX/"; then
-        rm -f -- "$build/"*.so
-        rmdir -- "$build"
-        return 1
+    local payload=(git-folder-counts with-git-folder-counts git-folder-counts-gtk3.so git-folder-counts-gtk4.so git-folder-counts-preload.so)
+    local result=0
+    if make -s -C "$SCRIPT_DIR" BUILD_DIR="$build" HELPER="$GFC_PREFIX/git-folder-counts" CPPFLAGS=-DGIT_FOLDER_COUNTS_QUIET &&
+       chmod 644 "$build/"*.so &&
+       install -m 755 "$SCRIPT_DIR/git-folder-counts" "$SCRIPT_DIR/installer/with-git-folder-counts" "$build/"; then
+        for path in "${payload[@]}"; do
+            # A different inode keeps existing applications' memory maps valid.
+            mv -Tf -- "$build/$path" "$GFC_PREFIX/$path" || { result=1; break; }
+        done
+    else
+        result=1
     fi
-    rm -f -- "$build/"*.so
+    for path in "${payload[@]}"; do
+        [[ ! -e "$build/$path" ]] || unlink "$build/$path"
+    done
     rmdir -- "$build"
+    if (( result != 0 )); then
+        printf '%d\n' "$result" >&2
+        return "$result"
+    fi
     ln -sfn -- "$GFC_PREFIX/with-git-folder-counts" "$launcher" || return
     if [[ -x /usr/bin/nautilus ]]; then
         gfc_install_config "$GFC_NAUTILUS_SERVICE" <<EOF_NAUTILUS || return
