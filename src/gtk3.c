@@ -2,6 +2,7 @@
 #include <gmodule.h>
 
 #include "badges.h"
+#include "trace.h"
 
 typedef struct {
     GtkWidget *tree;
@@ -62,15 +63,12 @@ static void free_refresh(gpointer data)
     g_printerr("None\n");
 }
 
-/* Attach to GTK3 file chooser lists, leaving other tree views alone.
- * Parameters: hint - emission metadata; length - number of argument values;
- * values - signal arguments; unused - reserved data.
- * Returns: TRUE to keep the hook installed. */
-static gboolean map_hook(GSignalInvocationHint *hint, guint length,
-                         const GValue *values, gpointer unused)
+/* Attach the renderer to a GTK3 chooser list while leaving other trees alone.
+ * Parameters: tree - candidate widget.
+ * Returns: None. */
+static void attach_view(GtkWidget *tree)
 {
-    g_printerr("hint=%p length=%u values=%p unused=%p\n", (void *)hint, length, (void *)values, unused);
-    GtkWidget *tree = g_value_get_object(values);
+    g_printerr("tree=%p\n", (void *)tree);
     if (GTK_IS_TREE_VIEW(tree) &&
         g_strcmp0(g_object_get_data(G_OBJECT(tree), "fmq-name"), "file_list") == 0 &&
         !g_object_get_data(G_OBJECT(tree), "git-folder-counts")) {
@@ -93,8 +91,51 @@ static gboolean map_hook(GSignalInvocationHint *hint, guint length,
             g_list_free(cells);
         }
     }
+    g_printerr("None\n");
+}
+
+/* Attach to new GTK3 chooser lists when they map.
+ * Parameters: hint - emission metadata; length - number of argument values;
+ * values - signal arguments; unused - reserved data.
+ * Returns: TRUE to keep the hook installed. */
+static gboolean map_hook(GSignalInvocationHint *hint, guint length,
+                         const GValue *values, gpointer unused)
+{
+    g_printerr("hint=%p length=%u values=%p unused=%p\n", (void *)hint, length, (void *)values, unused);
+    GtkWidget *widget = g_value_get_object(values);
+    if (GTK_IS_TREE_VIEW(widget))
+        attach_view(widget);
     g_printerr("%d\n", TRUE);
     return TRUE;
+}
+
+/* Attach to chooser views already open when GTK loads the module.
+ * Parameters: widget - candidate widget; unused - traversal data.
+ * Returns: None. */
+static void attach_existing(GtkWidget *widget, gpointer unused)
+{
+    g_printerr("widget=%p unused=%p\n", (void *)widget, unused);
+    if (GTK_IS_TREE_VIEW(widget))
+        attach_view(widget);
+    else if (GTK_IS_CONTAINER(widget))
+        gtk_container_forall(GTK_CONTAINER(widget), attach_existing, NULL);
+    g_printerr("None\n");
+}
+
+/* Inspect existing GTK3 windows once module loading completes.
+ * Parameters: unused - idle task context.
+ * Returns: G_SOURCE_REMOVE. */
+static gboolean scan_existing_windows(gpointer unused)
+{
+    g_printerr("unused=%p\n", unused);
+    GList *windows = gtk_window_list_toplevels();
+    for (GList *item = windows; item; item = item->next) {
+        if (gtk_widget_get_mapped(item->data))
+            attach_existing(item->data, NULL);
+    }
+    g_list_free(windows);
+    g_printerr("%d\n", G_SOURCE_REMOVE);
+    return G_SOURCE_REMOVE;
 }
 
 /* Register the GTK3 module's widget hook when GTK loads the module.
@@ -108,5 +149,17 @@ G_MODULE_EXPORT void gtk_module_init(gint *argc, gchar ***argv)
     if (signal)
         g_signal_add_emission_hook(signal, 0, map_hook, NULL, NULL);
     g_type_class_unref(klass);
+    g_idle_add(scan_existing_windows, NULL);
     g_printerr("None\n");
+}
+
+/* Keep GTK's callback code resident if the display's module list changes.
+ * Parameters: module - GTK's loader handle.
+ * Returns: NULL on successful module initialization. */
+G_MODULE_EXPORT const gchar *g_module_check_init(GModule *module)
+{
+    g_printerr("module=%p\n", (void *)module);
+    g_module_make_resident(module);
+    g_printerr("None\n");
+    return NULL;
 }

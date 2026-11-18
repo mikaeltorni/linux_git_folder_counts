@@ -23,10 +23,14 @@ int main(int argc, char **argv)
     g_printerr("argc=%d argv=%p\n", argc, (void *)argv);
     g_assert_cmpint(argc, ==, 2);
     gtk_init(&argc, &argv);
+    const char *late_module = g_getenv("GIT_FOLDER_COUNTS_TEST_LATE");
+    GtkFileChooserAction action = late_module ? GTK_FILE_CHOOSER_ACTION_OPEN : GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER;
     GtkWidget *dialog = gtk_file_chooser_dialog_new("Pick a repository", NULL,
-        GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER, "_Cancel", GTK_RESPONSE_CANCEL, NULL);
+        action, "_Cancel", GTK_RESPONSE_CANCEL, NULL);
     g_assert_true(gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), argv[1]));
     gtk_widget_show_all(dialog);
+    if (late_module)
+        g_object_set(gtk_settings_get_default(), "gtk-modules", late_module, NULL);
     gint64 deadline = g_get_monotonic_time() + 4 * G_TIME_SPAN_SECOND;
     gboolean found = FALSE;
     while (g_get_monotonic_time() < deadline && !found) {

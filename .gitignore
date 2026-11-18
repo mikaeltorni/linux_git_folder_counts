@@ -1,2 +1,5 @@
 /build/
 /tmp/
+/.log/
+/.installer-support/.log/
+/.installer-support/__pycache__/
