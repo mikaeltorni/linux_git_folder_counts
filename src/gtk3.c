@@ -44,7 +44,7 @@ static gboolean refresh_view(gpointer data)
         guint64 previous = refresh->generation;
         refresh->generation = git_folder_badge_generation();
         if (previous != refresh->generation)
-            gtk_widget_queue_resize(refresh->tree);
+            gtk_tree_view_column_queue_resize(gtk_tree_view_get_column(GTK_TREE_VIEW(refresh->tree), 0));
         gtk_widget_queue_draw(refresh->tree);
     }
     g_printerr("%d\n", G_SOURCE_CONTINUE);
@@ -75,12 +75,14 @@ static void attach_view(GtkWidget *tree)
         GtkTreeViewColumn *column = gtk_tree_view_get_column(GTK_TREE_VIEW(tree), 0);
         if (column) {
             GtkCellLayout *layout = GTK_CELL_LAYOUT(column);
+            GtkCellArea *area = gtk_cell_layout_get_area(layout);
             GList *cells = gtk_cell_layout_get_cells(layout);
-            if (g_list_length(cells) == 2 && GTK_IS_CELL_RENDERER_PIXBUF(cells->data) &&
+            if (GTK_IS_CELL_AREA_BOX(area) && g_list_length(cells) == 2 && GTK_IS_CELL_RENDERER_PIXBUF(cells->data) &&
                 GTK_IS_CELL_RENDERER_TEXT(cells->next->data)) {
                 GtkCellRenderer *badge = gtk_cell_renderer_text_new();
                 g_object_set(badge, "xpad", 4, "visible", FALSE, NULL);
-                gtk_cell_layout_pack_start(layout, badge, FALSE);
+                /* The default cell layout packing shares the widest badge across all rows. */
+                gtk_cell_area_box_pack_start(GTK_CELL_AREA_BOX(area), badge, FALSE, FALSE, FALSE);
                 gtk_cell_layout_reorder(layout, badge, 1);
                 gtk_cell_layout_set_cell_data_func(layout, badge, render_badges, NULL, NULL);
                 ViewRefresh *refresh = g_new0(ViewRefresh, 1);
