@@ -2,7 +2,8 @@
 
 Show Git commit counts between the folder icon and repository name in GNOME
 folder lists. In Files grid view, the counts sit just above the name. A row
-can display both counts side by side.
+can display both counts side by side. Each row reserves space only for the
+badges it shows.
 
 | Color | What it counts |
 | --- | --- |
