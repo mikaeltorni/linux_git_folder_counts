@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if (( $# == 0 )); then
+    printf 'Usage: with-git-folder-counts COMMAND [ARGUMENT ...]\n' >&2
+    exit 2
+fi
+directory=$(dirname "$(readlink -f -- "$0")")
+export GTK_MODULES="$directory/git-folder-counts-gtk3.so${GTK_MODULES:+:$GTK_MODULES}"
+export LD_PRELOAD="$directory/git-folder-counts-preload.so${LD_PRELOAD:+:$LD_PRELOAD}"
+exec "$@"

@@ -1,4 +1,5 @@
 #include "badges.h"
+#include "trace.h"
 
 typedef struct {
     gint64 next_check;
