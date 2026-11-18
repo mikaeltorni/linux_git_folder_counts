@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Print unpushed and off-default commit counts for one repository folder."""
+
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def parse_arguments(argv):
+    """Parse the directory operand.
+
+    Parameters: argv - raw command-line arguments.
+    Returns: the directory as a Path.
+    """
+    print(f"argv={argv!r}", file=sys.stderr)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    folder = parser.parse_args(argv).folder
+    print(folder, file=sys.stderr)
+    return folder
+
+
+def git(folder, arguments, environment):
+    """Read local Git data without fetching or prompting.
+
+    Parameters: folder - repository directory; arguments - Git operands; environment - clean process environment.
+    Returns: stdout as bytes, or None when Git cannot answer.
+    """
+    print(f"folder={folder!r} arguments={arguments!r} environment=Git overrides removed", file=sys.stderr)
+    try:
+        completed = subprocess.run(
+            ["git", "-C", folder, *arguments], env=environment, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, timeout=3, check=False,
+        )
+        result = completed.stdout if completed.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        result = None
+    print(result, file=sys.stderr)
+    return result
+
+
+def is_repository_folder(folder, environment):
+    """Identify repository roots, including linked worktrees and bare repositories.
+
+    Parameters: folder - resolved directory; environment - Git process environment.
+    Returns: whether the path itself owns a Git repository.
+    """
+    print(f"folder={folder!r} environment=Git overrides removed", file=sys.stderr)
+    worktree_root = git(folder, ["rev-parse", "--show-toplevel"], environment)
+    if worktree_root is None:
+        bare = git(folder, ["rev-parse", "--is-bare-repository", "--absolute-git-dir"], environment)
+        result = bare == b"true\n" + os.fsencode(folder) + b"\n"
+    else:
+        result = worktree_root == os.fsencode(folder) + b"\n"
+    print(result, file=sys.stderr)
+    return result
+
+
+def count_commits(folder):
+    """Count distinct local commits absent from remote-tracking refs and the primary branch.
+
+    Parameters: folder - directory selected by the caller.
+    Returns: a pair of nonnegative counts.
+    """
+    print(f"folder={folder!r}", file=sys.stderr)
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment.update(GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    try:
+        folder = folder.resolve(strict=True)
+    except (OSError, RuntimeError):
+        result = (0, 0)
+        print(result, file=sys.stderr)
+        return result
+    result = (0, 0)
+    if ((folder / ".git").exists() or (folder / "HEAD").is_file()) and is_repository_folder(folder, environment):
+        refs = git(folder, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"], environment)
+        refs = (refs or b"").splitlines()
+        head = git(folder, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], environment)
+        positive = [os.fsdecode(ref) for ref in refs if ref.startswith(b"refs/heads/")]
+        if head:
+            positive.append(head.strip().decode("ascii"))
+        if positive:
+            base = next((os.fsdecode(ref) for ref in (
+                b"refs/heads/master", b"refs/remotes/origin/master",
+                b"refs/heads/main", b"refs/remotes/origin/main", b"refs/remotes/origin/HEAD",
+            ) if ref in refs), None)
+            red = git(folder, ["rev-list", "--count", *positive, "--not", "--remotes"], environment)
+            purple = git(folder, ["rev-list", "--count", *positive, "--not", base], environment) if base else None
+            result = (int(red or 0), int(purple or 0))
+    print(result, file=sys.stderr)
+    return result
+
+
+if __name__ == "__main__":
+    print(*count_commits(parse_arguments(sys.argv[1:])))
