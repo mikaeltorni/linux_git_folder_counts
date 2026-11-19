@@ -2,24 +2,32 @@
 """Print unpushed and off-default commit counts for one repository folder."""
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
+import tempfile
+import time
+from urllib import error, request
 
 
 def parse_arguments(argv):
-    """Parse the directory operand.
+    """Parse the mode and directory operand.
 
     Parameters: argv - raw command-line arguments.
-    Returns: the directory as a Path.
+    Returns: visibility mode and the directory as a Path.
     """
     print(f"argv={argv!r}", file=sys.stderr)
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--public", action="store_true", help="print 1 for a confirmed public GitHub origin, otherwise 0")
     parser.add_argument("folder", type=Path)
-    folder = parser.parse_args(argv).folder
-    print(folder, file=sys.stderr)
-    return folder
+    options = parser.parse_args(argv)
+    result = (options.public, options.folder)
+    print(result, file=sys.stderr)
+    return result
 
 
 def git(folder, arguments, environment):
@@ -58,6 +66,149 @@ def is_repository_folder(folder, environment):
     return result
 
 
+def git_environment():
+    """Build the environment for read-only local Git commands.
+
+    Parameters: none.
+    Returns: child environment without inherited Git overrides.
+    """
+    print("parameters=none", file=sys.stderr)
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    environment.update(GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    print("local Git environment prepared", file=sys.stderr)
+    return environment
+
+
+def find_repository(folder, environment):
+    """Resolve a path and accept it when it is a repository root.
+
+    Parameters: folder - candidate directory; environment - local Git command environment.
+    Returns: resolved Git repository or None.
+    """
+    print(f"folder={folder!r} environment=Git overrides removed", file=sys.stderr)
+    result = None
+    try:
+        resolved = folder.resolve(strict=True)
+    except (OSError, RuntimeError):
+        resolved = None
+    if (resolved is not None and ((resolved / ".git").exists() or (resolved / "HEAD").is_file())
+            and is_repository_folder(resolved, environment)):
+        result = resolved
+    print(result, file=sys.stderr)
+    return result
+
+
+def github_origin(folder, environment):
+    """Extract the canonical owner and name of the GitHub origin.
+
+    Parameters: folder - validated repository root; environment - local Git command environment.
+    Returns: lowercase GitHub owner/name or None.
+    """
+    print(f"folder={folder!r} environment=Git overrides removed", file=sys.stderr)
+    # Keep URLs containing credentials out of diagnostics and HTTP requests.
+    try:
+        completed = subprocess.run(
+            ["git", "-C", folder, "config", "--get", "remote.origin.url"], env=environment,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3, check=False,
+        )
+        origin = os.fsdecode(completed.stdout).strip() if completed.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        origin = ""
+    pattern = (
+        r"(?:(?:https?://(?:[^/@\s]+@)?|ssh://(?:git@)?|git://)github\.com(?::(?:22|443))?/|git@github\.com:)"
+        r"([a-z0-9-]+)/([a-z0-9_.-]+)/?"
+    )
+    match = re.fullmatch(pattern, origin, re.IGNORECASE | re.ASCII)
+    result = None
+    if match:
+        owner, name = match.groups()
+        name = name.removesuffix(".git")
+        if name not in ("", ".", ".."):
+            result = f"{owner}/{name}".lower()
+    print(result, file=sys.stderr)
+    return result
+
+
+def probe_github(identity):
+    """Read anonymous repository visibility from GitHub.
+
+    Parameters: identity - validated GitHub owner/name.
+    Returns: public visibility, or None when lookup failed transiently.
+    """
+    print(f"identity={identity!r}", file=sys.stderr)
+    query = request.Request(f"https://api.github.com/repos/{identity}", headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "linux-git-folder-counts",
+    })
+    result = None
+    try:
+        with request.urlopen(query, timeout=3) as response:
+            metadata = json.loads(response.read(256_000))
+        if isinstance(metadata, dict):
+            result = metadata.get("private") is False and metadata.get("visibility") == "public"
+    except error.HTTPError as failure:
+        if failure.code == 404:
+            result = False
+        failure.close()
+    except (OSError, ValueError):
+        pass
+    print(result, file=sys.stderr)
+    return result
+
+
+def cached_visibility(identity):
+    """Reuse anonymous visibility results across app processes.
+
+    Parameters: identity - validated GitHub owner/name.
+    Returns: whether public visibility is confirmed.
+    """
+    print(f"identity={identity!r}", file=sys.stderr)
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "git-folder-counts"
+    path = cache / hashlib.sha256(identity.encode("ascii")).hexdigest()
+    try:
+        stored = path.read_text(encoding="ascii") if time.time() - path.stat().st_mtime < 3600 else ""
+    except (OSError, ValueError):
+        stored = ""
+    if stored in ("0", "1"):
+        result = stored == "1"
+        print(result, file=sys.stderr)
+        return result
+
+    observed = probe_github(identity)
+    if observed is not None:
+        temporary = None
+        try:
+            cache.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with tempfile.NamedTemporaryFile(dir=cache, mode="w", encoding="ascii", delete=False) as target:
+                temporary = Path(target.name)
+                target.write("1" if observed else "0")
+            temporary.replace(path)
+        except OSError:
+            if temporary is not None:
+                try:
+                    temporary.unlink(missing_ok=True)
+                except OSError:
+                    pass
+    result = observed is True
+    print(result, file=sys.stderr)
+    return result
+
+
+def public_badge(folder):
+    """Check whether a repository folder has a confirmed public origin.
+
+    Parameters: folder - candidate repository directory.
+    Returns: 1 for public, otherwise 0.
+    """
+    print(f"folder={folder!r}", file=sys.stderr)
+    environment = git_environment()
+    repository = find_repository(folder, environment)
+    identity = github_origin(repository, environment) if repository is not None else None
+    result = int(identity is not None and cached_visibility(identity))
+    print(result, file=sys.stderr)
+    return result
+
+
 def count_commits(folder):
     """Count distinct local commits absent from remote-tracking refs and the primary branch.
 
@@ -65,16 +216,11 @@ def count_commits(folder):
     Returns: a pair of nonnegative counts.
     """
     print(f"folder={folder!r}", file=sys.stderr)
-    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-    environment.update(GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
-    try:
-        folder = folder.resolve(strict=True)
-    except (OSError, RuntimeError):
-        result = (0, 0)
-        print(result, file=sys.stderr)
-        return result
+    environment = git_environment()
+    repository = find_repository(folder, environment)
     result = (0, 0)
-    if ((folder / ".git").exists() or (folder / "HEAD").is_file()) and is_repository_folder(folder, environment):
+    if repository is not None:
+        folder = repository
         refs = git(folder, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"], environment)
         refs = (refs or b"").splitlines()
         head = git(folder, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], environment)
@@ -94,4 +240,8 @@ def count_commits(folder):
 
 
 if __name__ == "__main__":
-    print(*count_commits(parse_arguments(sys.argv[1:])))
+    public_mode, folder = parse_arguments(sys.argv[1:])
+    if public_mode:
+        print(public_badge(folder))
+    else:
+        print(*count_commits(folder))

@@ -17,7 +17,7 @@ static void find_file_list(GtkWidget *widget, gpointer unused)
 
 /* Verify the real chooser sizes the gap before each filename to the visible badges.
  * Parameters: argc - argument count; argv - executable and fixture parent.
- * Returns: zero when blank, single-count and two-count rows use the expected space. */
+ * Returns: zero when row text and space match the count and public badge visibility. */
 int main(int argc, char **argv)
 {
     g_printerr("argc=%d argv=%p\n", argc, (void *)argv);
@@ -31,8 +31,8 @@ int main(int argc, char **argv)
     gtk_widget_show_all(dialog);
     if (late_module)
         g_object_set(gtk_settings_get_default(), "gtk-modules", late_module, NULL);
-    const char *names[] = {"plain", "red", "purple", "repository"};
-    const char *expected[] = {"", "1", "1", "2  1"};
+    const char *names[] = {"plain", "red", "purple", "repository", "public-zero"};
+    const char *expected[] = {"", "P  1", "1", "P  2  1", "P"};
     int name_x[G_N_ELEMENTS(names)] = {0};
     int icon_end[G_N_ELEMENTS(names)] = {0};
     int badge_width[G_N_ELEMENTS(names)] = {0};

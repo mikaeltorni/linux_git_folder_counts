@@ -8,7 +8,7 @@ static gboolean has_badge(GtkWidget *widget, const char *desired)
     g_printerr("widget=%p desired=%s\n", (void *)widget, desired);
     gboolean found = FALSE;
     if (GTK_IS_LABEL(widget) && g_str_equal(gtk_widget_get_name(widget), "git-folder-count-badge") &&
-        g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), "2  1") == 0 &&
+        g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), "P  2  1") == 0 &&
         gtk_widget_get_mapped(widget) && GTK_IS_LABEL(gtk_widget_get_next_sibling(widget))) {
         for (GtkWidget *parent = widget; parent && !found; parent = gtk_widget_get_parent(parent))
             found = g_str_equal(G_OBJECT_TYPE_NAME(parent), desired);

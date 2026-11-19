@@ -36,6 +36,7 @@ $(BUILD_DIR)/test-gtk3-picker: tests/gtk3-picker.c | $(BUILD_DIR)
 
 check: all $(BUILD_DIR)/test-gtk3-picker $(BUILD_DIR)/test-gtk4-picker $(BUILD_DIR)/test-nautilus.so
 	bash tests/test_counts.sh
+	python3 tests/test_public.py
 	bash tests/test_picker.sh "$(BUILD_DIR)"
 	bash tests/test_install.sh
 	bash tests/test_xsettings.sh
