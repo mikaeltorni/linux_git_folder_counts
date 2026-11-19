@@ -99,6 +99,8 @@ The read-only counter also works independently and prints red then purple.
 Install `xvfb` and `xauth` for the isolated display tests. Run `make check`
 to verify Git states, the actual GTK 3 and GTK 4 chooser widgets, an in-place
 ref refresh, XSettings preservation, and clean owner install and removal.
-With Nautilus installed, the suite also checks both Files views.
+The GTK 4 chooser test revisits a folder and checks that missing symlink
+metadata on a file row does not interrupt badge rendering. With Nautilus
+installed, the suite also checks both Files views.
 
 [MIT license](LICENSE.md) · [Disclaimer](DISCLAIMER.md)
