@@ -9,6 +9,7 @@ static gboolean has_badges(GtkWidget *widget, const char *expected)
     gboolean found = g_strcmp0(gtk_widget_get_name(widget), "git-folder-count-badge") == 0 &&
         GTK_IS_LABEL(widget) && gtk_widget_get_visible(widget) &&
         g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), expected) == 0 &&
+        g_str_has_prefix(gtk_label_get_label(GTK_LABEL(widget)), "<span foreground='#5eead4'") &&
         GTK_IS_INSCRIPTION(gtk_widget_get_next_sibling(widget));
     for (GtkWidget *child = gtk_widget_get_first_child(widget); child && !found;
          child = gtk_widget_get_next_sibling(child))
@@ -30,7 +31,7 @@ int main(int argc, char **argv)
     g_autoptr(GFile) folder = g_file_new_for_path(argv[1]);
     g_assert_true(gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(dialog), folder, NULL));
     gtk_window_present(GTK_WINDOW(dialog));
-    const char *expected[] = {"2  1", "1"};
+    const char *expected[] = {"P  2  1", "P  1"};
     for (guint test = 0; test < G_N_ELEMENTS(expected); test++) {
         if (test == 1) {
             g_autofree char *repo = g_build_filename(argv[1], "repository", NULL);
