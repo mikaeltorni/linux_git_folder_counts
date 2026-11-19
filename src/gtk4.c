@@ -32,7 +32,7 @@ static void set_badges(GtkWidget *name, GFile *file)
     g_printerr("None\n");
 }
 
-/* Inspect the GTK4 chooser's name cell and use its bound GFileInfo.
+/* Update a GTK4 chooser name cell from the metadata available for its row.
  * Parameters: row - GtkFileChooserCell.
  * Returns: None. */
 static void update_chooser_cell(GtkWidget *row)
@@ -48,7 +48,7 @@ static void update_chooser_cell(GtkWidget *row)
             g_object_get(row, "item", &info, NULL);
             GFile *file = NULL;
             if (info && (g_file_info_get_file_type(info) == G_FILE_TYPE_DIRECTORY ||
-                         g_file_info_get_is_symlink(info))) {
+                         g_file_info_get_attribute_boolean(info, G_FILE_ATTRIBUTE_STANDARD_IS_SYMLINK))) {
                 GObject *object = g_file_info_get_attribute_object(info, "standard::file");
                 if (G_IS_FILE(object))
                     file = G_FILE(object);
