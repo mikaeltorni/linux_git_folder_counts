@@ -7,8 +7,16 @@ badges it shows.
 
 | Color | What it counts |
 | --- | --- |
+| Teal `P` | The repository's GitHub.com `origin` is confirmed public. |
 | Red | Distinct commits reachable from local branches or the current detached `HEAD` that are absent from all local remote-tracking refs. |
 | Light purple | Distinct commits reachable from those same sources that are absent from the primary branch. The baseline is local `master`, then `origin/master`, local `main`, `origin/main`, or the locally known `origin/HEAD`. |
+
+The teal `P` appears before the counts, or by itself when both counts are
+zero. Visibility uses an anonymous GitHub API request and shares confirmed
+results across applications for up to one hour. Commit counts work offline.
+Private and unsupported origins leave the `P` hidden. When GitHub is
+unreachable, the marker appears only if a fresh cached public result is
+available.
 
 Zero counts are hidden. With no remote-tracking refs, local commits count as
 unpushed. With no known primary branch, only the red count is available. The
@@ -16,6 +24,13 @@ badges use refs already on disk. Their accuracy after a change on another
 machine depends on your last fetch. An open view refreshes after local ref
 changes, such as a commit, fetch, or push. Repository roots, linked worktrees,
 and bare repositories are supported.
+
+You can check visibility from the command line. The result is `1` for a
+confirmed public origin and `0` otherwise.
+
+```bash
+./git-folder-counts --public ~/projects/example
+```
 
 ## Install
 
