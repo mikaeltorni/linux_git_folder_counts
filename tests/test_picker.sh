@@ -41,7 +41,8 @@ if [[ -f "$snap_gtk/libgtk-3.so.0" && -x "$snap_core/ld-linux-x86-64.so.2" ]]; t
     xvfb-run -a env GIO_USE_VFS=local "$snap_core/ld-linux-x86-64.so.2" --library-path "$snap_gtk:$snap_core" \
         "$build/test-gtk3-picker" "$gtk3_fixture"
 fi
-xvfb-run -a env -u GTK_MODULES GTK_A11Y=none LD_PRELOAD="$build/git-folder-counts-preload.so" "$build/test-gtk4-picker" "$fixture"
+touch "$fixture/ordinary-file"
+xvfb-run -a env -u GTK_MODULES GTK_A11Y=none G_DEBUG=fatal-criticals LD_PRELOAD="$build/git-folder-counts-preload.so" "$build/test-gtk4-picker" "$fixture"
 git -C "$fixture/repository" update-ref -d refs/remotes/origin/topic
 if command -v nautilus >/dev/null && command -v dbus-run-session >/dev/null; then
     for view in list-view icon-view; do
