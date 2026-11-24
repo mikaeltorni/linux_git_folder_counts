@@ -30,6 +30,29 @@ expect() {
     printf '0\n' >&2
 }
 
+# A legacy master can remain after the remote switches its default to main.
+renamed="$fixture/renamed"
+make_repo master "$renamed"
+git -C "$renamed" commit -qm root --allow-empty
+git -C "$renamed" update-ref refs/remotes/origin/master HEAD
+git -C "$renamed" checkout -qb main
+for step in {1..8}; do
+    git -C "$renamed" commit -qm "main $step" --allow-empty
+done
+git -C "$renamed" update-ref refs/remotes/origin/main HEAD
+git -C "$renamed" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+expect "$renamed" '0 0'
+git -C "$renamed" checkout -qb topic
+git -C "$renamed" commit -qm topic --allow-empty
+expect "$renamed" '1 1'
+git -C "$renamed" update-ref refs/remotes/origin/topic HEAD
+git -C "$renamed" checkout -q main
+expect "$renamed" '0 0'
+git -C "$renamed" branch -D topic >/dev/null
+git -C "$renamed" reset --hard HEAD~1 >/dev/null
+git -C "$renamed" checkout -q --detach refs/remotes/origin/main
+expect "$renamed" '0 0'
+
 make_repo master "$repo"
 expect "$repo" '0 0'
 git -C "$repo" commit -qm root --allow-empty
@@ -42,14 +65,20 @@ expect "$repo" '1 1'
 git -C "$repo" update-ref refs/remotes/origin/topic HEAD
 expect "$repo" '0 1'
 git -C "$repo" checkout -q master
-expect "$repo" '0 1'
+expect "$repo" '0 0'
+git -C "$repo" branch unpushed-topic topic
+git -C "$repo" checkout -q unpushed-topic
+git -C "$repo" commit -qm local-topic --allow-empty
+expect "$repo" '1 2'
+git -C "$repo" checkout -q master
+expect "$repo" '0 0'
 git -C "$repo" checkout -q --detach
 git -C "$repo" commit -qm detached --allow-empty
-expect "$repo" '1 2'
+expect "$repo" '1 1'
 git -C "$repo" worktree add -q "$fixture/linked" topic
 expect "$fixture/linked" '0 1'
 ln -s "$repo" "$fixture/symlink"
-expect "$fixture/symlink" '1 2'
+expect "$fixture/symlink" '1 1'
 mkdir "$repo/ordinary"
 expect "$repo/ordinary" '0 0'
 expect "$fixture" '0 0'
