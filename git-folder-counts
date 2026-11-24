@@ -209,31 +209,50 @@ def public_badge(folder):
     return result
 
 
+def primary_refs(folder, environment):
+    """Find the local and cached remote tips of the repository's primary branch.
+
+    Parameters: folder - validated repository root; environment - local Git command environment.
+    Returns: a tuple of existing refs, empty if the primary branch is unknown.
+    """
+    print(f"folder={folder!r} environment=Git overrides removed", file=sys.stderr)
+    remote_prefix = b"refs/remotes/origin/"
+    local_prefix = b"refs/heads/"
+    output = git(folder, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin"], environment)
+    refs = set((output or b"").splitlines())
+    remote_head = git(folder, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], environment)
+    target = (remote_head or b"").strip()
+    if target.startswith(remote_prefix) and target in refs:
+        name = target[len(remote_prefix):]
+    else:
+        candidates = (
+            remote_prefix + b"master", remote_prefix + b"main",
+            local_prefix + b"master", local_prefix + b"main",
+        )
+        preferred = next((ref for ref in candidates if ref in refs), b"")
+        name = preferred.rsplit(b"/", 1)[-1]
+    result = tuple(os.fsdecode(ref) for ref in (local_prefix + name, remote_prefix + name) if ref in refs)
+    print(result, file=sys.stderr)
+    return result
+
+
 def count_commits(folder):
-    """Count distinct local commits absent from remote-tracking refs and the primary branch.
+    """Count commits in the checked-out history that are unpushed or off the primary branch.
 
     Parameters: folder - directory selected by the caller.
-    Returns: a pair of nonnegative counts.
+    Returns: red and purple counts as nonnegative integers.
     """
     print(f"folder={folder!r}", file=sys.stderr)
     environment = git_environment()
     repository = find_repository(folder, environment)
     result = (0, 0)
     if repository is not None:
-        folder = repository
-        refs = git(folder, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"], environment)
-        refs = (refs or b"").splitlines()
-        head = git(folder, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], environment)
-        positive = [os.fsdecode(ref) for ref in refs if ref.startswith(b"refs/heads/")]
+        head = git(repository, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], environment)
         if head:
-            positive.append(head.strip().decode("ascii"))
-        if positive:
-            base = next((os.fsdecode(ref) for ref in (
-                b"refs/heads/master", b"refs/remotes/origin/master",
-                b"refs/heads/main", b"refs/remotes/origin/main", b"refs/remotes/origin/HEAD",
-            ) if ref in refs), None)
-            red = git(folder, ["rev-list", "--count", *positive, "--not", "--remotes"], environment)
-            purple = git(folder, ["rev-list", "--count", *positive, "--not", base], environment) if base else None
+            revision = head.strip().decode("ascii")
+            primary = primary_refs(repository, environment)
+            red = git(repository, ["rev-list", "--count", revision, "--not", "--remotes"], environment)
+            purple = git(repository, ["rev-list", "--count", revision, "--not", *primary], environment) if primary else None
             result = (int(red or 0), int(purple or 0))
     print(result, file=sys.stderr)
     return result
