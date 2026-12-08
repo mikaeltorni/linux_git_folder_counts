@@ -41,6 +41,16 @@ confirmed public origin and `0` otherwise.
 ./git-folder-counts --public ~/projects/example
 ```
 
+## Quickstart
+
+Clone the project and see which installer components are available:
+
+```bash
+git clone --depth 1 https://github.com/mikaeltorni/linux_git_folder_counts.git
+cd linux_git_folder_counts
+bash install.sh --list-components
+```
+
 ## Install
 
 Tested with Ubuntu 24.04, GNOME 46 on X11, GTK 3.24 and GTK 4.14. The owner
