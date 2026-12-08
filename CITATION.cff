@@ -7,8 +7,10 @@ authors:
   family-names: Törni
 repository-code: https://github.com/mikaeltorni/linux_git_folder_counts
 license: MIT
-abstract: Git folder count badges for GNOME Files show unpushed and off-default-branch commits alongside repository visibility.
+abstract: Git Folder Counts shows unpushed and off-default-branch Git commits and
+  marks public GitHub repositories with folder badges in GNOME Files.
 keywords:
-- gnome-files
 - git-status
+- gnome-files
+- repository-visibility
 - unpushed-commits
