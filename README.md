@@ -1,5 +1,9 @@
 # Git folder counts
 
+[![Last commit](https://img.shields.io/github/last-commit/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/commits/master)
+[![Commit activity](https://img.shields.io/github/commit-activity/m/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/graphs/commit-activity)
+[![Issues](https://img.shields.io/github/issues/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/issues)
+
 Show Git commit counts between the folder icon and repository name in GNOME
 folder lists. In Files grid view, the counts sit just above the name. A row
 can display both counts side by side. Each row reserves space only for the
