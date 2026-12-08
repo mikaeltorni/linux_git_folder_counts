@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: If you use Git Folder Counts for GNOME Files, please cite this repository.
+title: Git Folder Counts for GNOME Files
+type: software
+authors:
+- given-names: Mikael
+  family-names: Törni
+repository-code: https://github.com/mikaeltorni/linux_git_folder_counts
+license: MIT
+abstract: Git folder count badges for GNOME Files show unpushed and off-default-branch commits alongside repository visibility.
+keywords:
+- gnome-files
+- git-status
+- unpushed-commits
