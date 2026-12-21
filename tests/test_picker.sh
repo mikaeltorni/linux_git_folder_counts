@@ -17,8 +17,8 @@ git init -q -b master "$gtk3_fixture/red"
 git -C "$gtk3_fixture/red" -c user.name=Fixture -c user.email=fixture@example.invalid commit --allow-empty -qm root
 export GTK_MODULES="$build/git-folder-counts-gtk3.so"
 export GFC_TEST_REAL_HELPER="$(dirname "$(realpath "$0")")/../git-folder-counts"
-export GIT_FOLDER_COUNTS_HELPER="$fixture/helper"
-cat >"$GIT_FOLDER_COUNTS_HELPER" <<'PROBE'
+export GFC_HELPER="$fixture/helper"
+cat >"$GFC_HELPER" <<'PROBE'
 #!/usr/bin/env bash
 if [[ $1 == --public ]]; then
     case "${3##*/}" in
@@ -29,10 +29,10 @@ else
     exec "$GFC_TEST_REAL_HELPER" "$@"
 fi
 PROBE
-chmod +x "$GIT_FOLDER_COUNTS_HELPER"
+chmod +x "$GFC_HELPER"
 export GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 xvfb-run -a "$build/test-gtk3-picker" "$gtk3_fixture"
-xvfb-run -a env -u GTK_MODULES GIT_FOLDER_COUNTS_TEST_LATE="$build/git-folder-counts-gtk3.so" \
+xvfb-run -a env -u GTK_MODULES GFC_TEST_LATE="$build/git-folder-counts-gtk3.so" \
     "$build/test-gtk3-picker" "$gtk3_fixture"
 # Exercise the older GTK and GLib bundled by the GitKraken Classic Snap when present.
 snap_gtk=/snap/gitkraken/current/usr/lib/x86_64-linux-gnu
@@ -53,7 +53,7 @@ if command -v nautilus >/dev/null && command -v dbus-run-session >/dev/null; the
         XDG_CONFIG_HOME="$fixture/config-$view" XDG_CACHE_HOME="$fixture/cache-$view" \
             XDG_RUNTIME_DIR="$fixture/runtime-$view" GIO_USE_VFS=local \
             xvfb-run -a dbus-run-session -- env -u GSETTINGS_BACKEND -u GTK_MODULES GTK_A11Y=none \
-            GIT_FOLDER_COUNTS_TEST_VIEW="$cell_type" bash -c '
+            GFC_TEST_VIEW="$cell_type" bash -c '
                 set -e
                 gsettings set org.gnome.nautilus.preferences default-folder-viewer "$1"
                 exec env LD_PRELOAD="$2:$3" nautilus "$4"
