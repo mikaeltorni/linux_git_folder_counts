@@ -16,11 +16,11 @@ $(BUILD_DIR):
 
 $(BUILD_DIR)/git-folder-counts-gtk3.so: src/gtk3.c src/badges.c src/badges.h src/trace.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) $(GTK3_ABI) $(GTK3_CFLAGS) -fPIC -shared \
-		-DGIT_FOLDER_COUNTS_HELPER='"$(HELPER)"' $(filter %.c,$^) -o $@ $(LDFLAGS) $(GTK3_LIBS) -lgmodule-2.0
+		-DGFC_HELPER='"$(HELPER)"' $(filter %.c,$^) -o $@ $(LDFLAGS) $(GTK3_LIBS) -lgmodule-2.0
 
 $(BUILD_DIR)/git-folder-counts-gtk4.so: src/gtk4.c src/badges.c src/badges.h src/trace.h | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) $(GTK4_CFLAGS) -fPIC -shared \
-		-DGIT_FOLDER_COUNTS_HELPER='"$(HELPER)"' $(filter %.c,$^) -o $@ $(LDFLAGS) $(GTK4_LIBS) -ldl
+		-DGFC_HELPER='"$(HELPER)"' $(filter %.c,$^) -o $@ $(LDFLAGS) $(GTK4_LIBS) -ldl
 
 $(BUILD_DIR)/git-folder-counts-preload.so: src/preload.c | $(BUILD_DIR)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(WARNINGS) -fPIC -shared $< -o $@ $(LDFLAGS) -ldl

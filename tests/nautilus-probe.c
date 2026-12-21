@@ -31,7 +31,7 @@ static gboolean probe(gpointer unused)
         g_error("Nautilus did not show the expected inline Git badge");
     if (gtk_is_initialized()) {
         GListModel *windows = gtk_window_get_toplevels();
-        const char *desired = g_getenv("GIT_FOLDER_COUNTS_TEST_VIEW");
+        const char *desired = g_getenv("GFC_TEST_VIEW");
         for (guint index = 0; index < g_list_model_get_n_items(windows); index++) {
             g_autoptr(GtkWidget) window = g_list_model_get_item(windows, index);
             if (has_badge(window, desired)) {

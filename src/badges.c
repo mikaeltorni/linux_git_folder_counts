@@ -71,9 +71,9 @@ static void run_job(gpointer data, gpointer unused)
 {
     g_printerr("data=%p unused=%p\n", data, unused);
     BadgeJob *job = data;
-    const char *helper = g_getenv("GIT_FOLDER_COUNTS_HELPER");
+    const char *helper = g_getenv("GFC_HELPER");
     if (!helper || !*helper)
-        helper = GIT_FOLDER_COUNTS_HELPER;
+        helper = GFC_HELPER;
     char *count_args[] = {(char *)helper, "--", job->path, NULL};
     char *public_args[] = {(char *)helper, "--public", "--", job->path, NULL};
     char **argv = job->kind == BADGE_VISIBILITY ? public_args : count_args;

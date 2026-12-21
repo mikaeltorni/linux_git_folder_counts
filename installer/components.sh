@@ -1,5 +1,40 @@
 #!/usr/bin/env bash
 
+# Print a notice when an owned environment variable already exists in the
+# user's system (current environment, shell rc files, /etc/environment, or the
+# systemd user environment), so an inherited value is visible before it is used.
+# Must run before the GFC_* defaults below are applied.
+# Parameters: variable names. Returns: none.
+gfc_notice_existing_env() {
+    printf 'parameters=%s\n' "$*" >&2
+    local name home path line
+    home=${TARGET_HOME:-$HOME}
+    for name in "$@"; do
+        if [[ -n ${!name:-} ]]; then
+            printf 'Notice: %s already exists in the current environment (%s=%s) - the installer will use this value\n' "$name" "$name" "${!name}" >&2
+            continue
+        fi
+        for path in "$home/.bashrc" "$home/.profile" "$home/.zshrc" /etc/environment; do
+            if [[ -r $path ]]; then
+                line=$(grep -E "(^|[[:space:];])export[[:space:]]+$name=|^$name=" "$path" 2>/dev/null | tail -n 1) || line=
+                if [[ -n $line ]]; then
+                    printf 'Notice: %s already exists in %s (%s) - the installer will keep it unless the current environment overrides it\n' "$name" "$path" "$line" >&2
+                    break
+                fi
+            fi
+        done
+        if command -v systemctl >/dev/null 2>&1; then
+            line=$(systemctl --user show-environment 2>/dev/null | grep "^$name=" | tail -n 1) || line=
+            if [[ -n $line ]]; then
+                printf 'Notice: %s already exists in the systemd user environment (%s) - the installer will keep it unless the current environment overrides it\n' "$name" "$line" >&2
+            fi
+        fi
+    done
+    printf '0\n' >&2
+}
+
+gfc_notice_existing_env GFC_PREFIX GFC_BIN_DIR GFC_UPDATE_SESSION GFC_HELPER
+
 GFC_PREFIX=${GFC_PREFIX:-${TARGET_HOME:-$HOME}/.local/lib/git-folder-counts}
 GFC_BIN_DIR=${GFC_BIN_DIR:-${TARGET_HOME:-$HOME}/.local/bin}
 GFC_CONFIG=${XDG_CONFIG_HOME:-${TARGET_HOME:-$HOME}/.config}

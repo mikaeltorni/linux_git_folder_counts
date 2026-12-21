@@ -113,6 +113,25 @@ The read-only counter also works independently and prints red then purple.
 # Example: 2 1
 ```
 
+## Environment variables
+
+The repository owns the `GFC_*` variables below. The installer reads them from
+the environment and, before applying them, prints a notice when a variable
+already exists in the current environment, `~/.bashrc`, `~/.profile`,
+`~/.zshrc`, `/etc/environment`, or the systemd user environment
+(`systemctl --user show-environment`).
+
+| Variable | Meaning | Default | Where it is read/written |
+| --- | --- | --- | --- |
+| `GFC_PREFIX` | Directory receiving the helper, launcher, and GTK badge modules. | `$HOME/.local/lib/git-folder-counts` (`$TARGET_HOME` under sudo) | `installer/components.sh` |
+| `GFC_BIN_DIR` | Directory receiving the `with-git-folder-counts` symlink. | `$HOME/.local/bin` (`$TARGET_HOME` under sudo) | `installer/components.sh` |
+| `GFC_UPDATE_SESSION` | `1` applies XSettings/session synchronization in place. | `1` | `installer/components.sh` (`gfc_sync_session`) |
+| `GFC_HELPER` | Helper executable the badge modules spawn; overrides the compiled-in path. | compiled-in `HELPER` from the `Makefile` | `src/badges.c` (`g_getenv`), `Makefile`, `tests/test_picker.sh` |
+| `GFC_TEST_LATE` | Test-only: GTK 3 module the picker probe loads late. | unset | `tests/gtk3-picker.c`, `tests/test_picker.sh` |
+| `GFC_TEST_VIEW` | Test-only: Nautilus cell type the probe expects. | unset | `tests/nautilus-probe.c`, `tests/test_picker.sh` |
+| `GFC_DESKTOP_PROBE` | Test-only: file recording the GitKraken launch probe output. | unset | `tests/test_install.sh` |
+| `GFC_TEST_REAL_HELPER` | Test-only: real helper the probe delegates to. | unset | `tests/test_picker.sh` |
+
 ## Verify
 
 Install `xvfb` and `xauth` for the isolated display tests. Run `make check`
