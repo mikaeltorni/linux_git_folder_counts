@@ -1,144 +1,129 @@
 # Git folder counts
 
+This repository is part of [Mt_stack](https://github.com/mikaeltorni/mt_stack), a collection of independent Linux setup projects.
+
+Git Folder Counts shows unpushed and off-default-branch Git commits and marks public GitHub repositories with folder badges in GNOME Files.
+
+You see which projects still need a push while browsing folders, without opening a terminal. The same badges appear in many "Open" and "Save" file pickers. It is for developers who keep several Git repositories on a GNOME desktop.
+
 [![Last commit](https://img.shields.io/github/last-commit/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/commits/master)
 [![Commit activity](https://img.shields.io/github/commit-activity/m/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/graphs/commit-activity)
 [![Issues](https://img.shields.io/github/issues/mikaeltorni/linux_git_folder_counts)](https://github.com/mikaeltorni/linux_git_folder_counts/issues)
 
-Show Git commit counts between the folder icon and repository name in GNOME
-folder lists. In Files grid view, the counts sit just above the name. A row
-can display both counts side by side. Each row reserves space only for the
-badges it shows.
+[Badges](#git-commit-badges-in-gnome-files) · [Requirements](#requirements-for-git-folder-counts) · [Install](#install) · [Usage](#use-in-apps) · [Configuration](#configuration-and-environment-variables) · [FAQ](#frequently-asked-questions)
 
-| Color | What it counts |
+## Git commit badges in GNOME Files
+
+| Badge | What it means |
 | --- | --- |
-| Teal `P` | The repository's GitHub.com `origin` is confirmed public. |
-| Red | Commits reachable from the checked-out `HEAD` that are absent from all local remote-tracking refs. |
-| Light purple | Commits reachable from the checked-out `HEAD` that are absent from both the local and cached remote tips of the primary branch, when those tips exist. |
+| Teal `P` | The repository's `origin` is a public GitHub.com repository |
+| Red number | Commits on the current checkout that are not on any remote branch you have fetched |
+| Light purple number | Commits on the current checkout that are not on the main branch, locally or as last fetched |
 
-The teal `P` appears before the counts, or by itself when both counts are
-zero. Visibility uses an anonymous GitHub API request and shares confirmed
-results across applications for up to one hour. Commit counts work offline.
-Private and unsupported origins leave the `P` hidden. When GitHub is
-unreachable, the marker appears only if a fresh cached public result is
-available.
+- Badges sit between the folder icon and the name in lists, and just above the name in grid view.
+- Zero counts are hidden, and rows without badges use no extra space.
+- Open windows refresh after a local commit, fetch or push.
+- Normal repositories, linked worktrees and bare repositories all work.
+- Commit counts work offline. Your repositories are only read, never changed.
 
-The primary branch is read from the locally recorded `origin/HEAD`. Without
-that pointer the helper uses `origin/master`, `origin/main`, local `master`,
-then local `main`. The numbers follow the checked-out branch or detached commit
-of each folder, including linked worktrees.
+It is a set of folder badges, not a Git client: it does not fetch, push or show uncommitted files.
 
-Zero counts are hidden. With no remote-tracking refs, commits reachable from
-the checked-out `HEAD` count as unpushed. With no known primary branch, only the red count is available. The
-badges use refs already on disk. Their accuracy after a change on another
-machine depends on your last fetch. An open view refreshes after local ref
-changes, such as a commit, fetch, or push. Repository roots, linked worktrees,
-and bare repositories are supported.
+## Requirements for Git Folder Counts
 
-You can check visibility from the command line. The result is `1` for a
-confirmed public origin and `0` otherwise.
+| Need | Details |
+| --- | --- |
+| Operating system | Tested on Ubuntu 24.04 with GNOME 46 on X11 |
+| File manager | GNOME Files (Nautilus) 46, in list or grid view |
+| Toolkits | GTK 3.24 and GTK 4.14 or newer; GTK is the library GNOME apps use to draw windows |
+| Build packages | Installed by the first command below |
+| Internet | Only for the public `P` badge |
 
-```bash
-./git-folder-counts --public ~/projects/example
-```
-
-## Quickstart
-
-Clone the project and see which installer components are available:
-
-```bash
-git clone --depth 1 https://github.com/mikaeltorni/linux_git_folder_counts.git
-cd linux_git_folder_counts
-bash install.sh --list-components
-```
+Other GNOME versions may arrange folder rows differently and have not been tested.
 
 ## Install
 
-Tested with Ubuntu 24.04, GNOME 46 on X11, GTK 3.24 and GTK 4.14. The owner
-installer builds and installs two native GTK integrations in your home
-directory. GNOME Files 46 list and grid views are supported.
-
 ```bash
 sudo apt-get install build-essential pkg-config git python3 python3-gi gir1.2-gtk-3.0 libgtk-3-dev libgtk-4-dev
+git clone https://github.com/mikaeltorni/linux_git_folder_counts.git
+cd linux_git_folder_counts
 bash install.sh
 ```
 
-Use the terminal menu or the programmatic interface. The same component is
-available through either entry point.
+Only the package command needs `sudo`; run the installer as your normal user. It builds the badge modules and installs them in your home folder. A menu opens in a terminal, with one component, `git-folder-counts`, on by default. To skip the menu, run `bash install.sh --default`.
+
+Quit GNOME Files and open it again to see the badges. Log out and back in once so that the shared system file picker loads them too. This project has its own installer and is not in the Mt_stack menu.
+
+### Verify, update and uninstall
 
 ```bash
-bash install.sh --help
-bash install.sh --list-components
-bash install.sh --select git-folder-counts
-bash install.sh --default
-bash install.sh --all
-bash install.sh --detect
-bash install.sh --export-selection
-bash install.sh --reconfigure git-folder-counts
+bash install.sh --detect                          # installed or absent
+./git-folder-counts ~/projects/my-repo            # prints the red, then the purple count
+git pull && bash install.sh --reconfigure git-folder-counts
 bash install.sh --uninstall git-folder-counts
 ```
 
-The project uses the generated, MIT-licensed
-[installer support package](.installer-support/manifest.json). A fresh checkout
-can discover and install the component using the bundled support. Set
-`ISC_FUNCTIONS_DIR` to test an explicit framework checkout. Package setup above
-requires administrator privileges. Standard owner installation and removal run
-as your user.
+All flags are in the [installer reference](docs/configuration.md#installer-commands).
 
 ## Use in Apps
 
-The installer registers the GTK 3 module through GNOME XSettings and configures
-Files and the installed GTK and GNOME portals for their next activation. The
-auxiliary launcher explicitly enables support for applications with direct GTK
-choosers. Launch a fresh application process where startup configuration is
-needed.
+GNOME Files and standard file pickers need no further steps once restarted. For an app that does not show badges in its file picker, start it through the launcher:
 
 ```bash
 ~/.local/bin/with-git-folder-counts your-gtk-app
 ```
 
-On systems with a GitKraken desktop entry, the installer enables badges for
-new GitKraken processes launched from the normal application icon. Existing
-user-created launchers are preserved. Quit GitKraken normally and reopen it
-from the icon to apply the change to its repository chooser.
+If GitKraken is installed, its normal icon starts it with badges. Quit and reopen it once. App support is described in [how the badges reach each app](docs/configuration.md#how-the-badges-reach-each-app).
 
-Direct GTK 4 choosers use the launcher. An application that draws its own
-chooser, uses a different toolkit, or restricts module loading needs a host
-GTK portal for these badges. The rendering hooks follow the GTK and Nautilus
-widget layouts described above. New layouts require compatibility checks.
-
-The read-only counter also works independently and prints red then purple.
+### Check a repository from the command line
 
 ```bash
-./git-folder-counts ~/projects/my-repo
-# Example: 2 1
+./git-folder-counts ~/projects/example            # for example: 2 1
+./git-folder-counts --public ~/projects/example   # 1 if confirmed public, otherwise 0
 ```
 
-## Environment variables
+Add `2>/dev/null` to hide the diagnostic lines.
 
-The repository owns the `GFC_*` variables below. The installer reads them from
-the environment and, before applying them, prints a notice when a variable
-already exists in the current environment, `~/.bashrc`, `~/.profile`,
-`~/.zshrc`, `/etc/environment`, or the systemd user environment
-(`systemctl --user show-environment`).
+## Configuration and environment variables
 
-| Variable | Meaning | Default | Where it is read/written |
-| --- | --- | --- | --- |
-| `GFC_PREFIX` | Directory receiving the helper, launcher, and GTK badge modules. | `$HOME/.local/lib/git-folder-counts` (`$TARGET_HOME` under sudo) | `installer/components.sh` |
-| `GFC_BIN_DIR` | Directory receiving the `with-git-folder-counts` symlink. | `$HOME/.local/bin` (`$TARGET_HOME` under sudo) | `installer/components.sh` |
-| `GFC_UPDATE_SESSION` | `1` applies XSettings/session synchronization in place. | `1` | `installer/components.sh` (`gfc_sync_session`) |
-| `GFC_HELPER` | Helper executable the badge modules spawn; overrides the compiled-in path. | compiled-in `HELPER` from the `Makefile` | `src/badges.c` (`g_getenv`), `Makefile`, `tests/test_picker.sh` |
-| `GFC_TEST_LATE` | Test-only: GTK 3 module the picker probe loads late. | unset | `tests/gtk3-picker.c`, `tests/test_picker.sh` |
-| `GFC_TEST_VIEW` | Test-only: Nautilus cell type the probe expects. | unset | `tests/nautilus-probe.c`, `tests/test_picker.sh` |
-| `GFC_DESKTOP_PROBE` | Test-only: file recording the GitKraken launch probe output. | unset | `tests/test_install.sh` |
-| `GFC_TEST_REAL_HELPER` | Test-only: real helper the probe delegates to. | unset | `tests/test_picker.sh` |
+No configuration is needed. These optional variables are read by the installer, except where noted.
 
-## Verify
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `GFC_PREFIX` | `~/.local/lib/git-folder-counts` | Folder for the badge modules |
+| `GFC_BIN_DIR` | `~/.local/bin` | Folder for the `with-git-folder-counts` launcher |
+| `GFC_UPDATE_SESSION` | `1` | Set to another value to leave the current desktop session unchanged |
+| `GFC_HELPER` | the installed helper | Read by apps: another counting program to run |
 
-Install `xvfb` and `xauth` for the isolated display tests. Run `make check`
-to verify Git states, the actual GTK 3 and GTK 4 chooser widgets, an in-place
-ref refresh, XSettings preservation, and clean owner install and removal.
-The GTK 4 chooser test revisits a folder and checks that missing symlink
-metadata on a file row does not interrupt badge rendering. With Nautilus
-installed, the suite also checks both Files views.
+If you change `GFC_PREFIX` or `GFC_BIN_DIR`, use the same values when you uninstall. Test-only variables are in the [development guide](docs/development.md#test-variables).
 
-[MIT license](LICENSE.md) · [Disclaimer](DISCLAIMER.md)
+## Frequently asked questions
+
+### Why is the Git commit count out of date?
+
+The counts use what your last `git fetch` stored on disk. If someone pushed from another computer, run `git fetch` in that repository. The open window then refreshes.
+
+### Why is the purple number missing?
+
+It is hidden at zero. It is also missing when no main branch is known; the tool looks for the remote's default branch, then `master` or `main`. See [how commits are counted](docs/configuration.md#how-commits-are-counted).
+
+### Does Git Folder Counts send data to GitHub?
+
+Yes, for the `P` badge only. It asks GitHub's public API about the owner and name of a GitHub.com `origin`, without logging in, and keeps the answer for up to an hour. Commit counts never use the network.
+
+### Why does a public repository not show the P badge?
+
+The badge appears only after GitHub confirms that the repository is public. It stays hidden for private repositories, other hosting sites, and when GitHub cannot be reached and no recent answer is stored.
+
+### Why does an app not show folder badges?
+
+Quit the app fully and start it again. If that fails, use the launcher above. Apps that draw their own file picker, use another toolkit or block extra modules cannot show the badges.
+
+## Related projects
+
+- [Mt_stack](https://github.com/mikaeltorni/mt_stack) lists related Linux setup projects.
+- [Linux Configuration Setup](https://github.com/mikaeltorni/linux_configuration_setup) configures the GNOME desktop, Kitty and tmux.
+- [Linux Programming Setup](https://github.com/mikaeltorni/linux_programming_setup) installs editors and development tools.
+
+## Development and license
+
+See the [development guide](docs/development.md) for tests. Released under the [MIT License](LICENSE.md) without warranty; read the [disclaimer](DISCLAIMER.md) before relying on it.
